@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Snowy API - Генератор токенов</title>
+<style>
+body{margin:0;background:#d9e6f2 url(data:image/gif;base64,R0lGODlhAQAEAIAAANnm8gAAACH5BAAAAAAALAAAAAABAAQAAAICRAEAOw==) repeat-x;font:12px Verdana,Arial,sans-serif;color:#222}
+#wrap{width:720px;margin:0 auto;background:#fff;border:1px solid #7a9cbf;border-top:0}
+#head{background:#3b6ea5;background:linear-gradient(#5b92cf,#2b5a8e);border-bottom:3px solid #f90;padding:14px 18px;color:#fff}
+#head h1{margin:0;font:bold 28px Georgia,serif;text-shadow:1px 1px 2px #123}
+#head span{font-size:11px;color:#cfe}
+#nav{background:#eee;border-bottom:1px solid #ccc;padding:5px 18px;font-size:11px}
+#nav a{color:#036;margin-right:12px}
+#main{padding:16px 18px}
+h2{font:bold 15px Georgia,serif;color:#2b5a8e;border-bottom:1px dotted #7a9cbf;padding-bottom:3px}
+fieldset{border:1px solid #9bb;padding:10px;margin:10px 0;background:#f4f9fd}
+legend{font-weight:bold;color:#036;padding:0 4px}
+label{display:block;margin:6px 0 2px}
+input[type=text],input[type=password],input[type=number]{width:260px;border:2px inset #ccc;padding:3px;font:12px Verdana}
+button{margin-top:10px;padding:4px 14px;font:bold 12px Verdana;color:#fff;background:#3b6ea5;background:linear-gradient(#6fa3dd,#2b5a8e);border:1px solid #1d4470;border-radius:4px;cursor:pointer}
+button:hover{background:#4a85c4}
+.box{background:#ffffe1;border:1px solid #e0c060;padding:8px;margin:8px 0;word-break:break-all;font:11px "Courier New",monospace}
+.err{background:#fee;border-color:#d66;color:#900;font-family:Verdana}
+pre{background:#222;color:#9f9;padding:8px;font-size:11px;overflow:auto}
+#foot{border-top:1px solid #ccc;background:#eee;text-align:center;padding:8px;font-size:10px;color:#666}
+.new{background:#f00;color:#fff;font-size:9px;padding:0 3px;font-weight:bold}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="head"><h1>Snowy API</h1><span>Ваш личный API-шлюз &bull; быстро &bull; бесплатно &bull; Web 2.0</span></div>
+  <div id="nav"><a href="#">Главная</a><a href="#gen">Токены</a><a href="#use">Как пользоваться</a> <span class="new">NEW</span></div>
+  <div id="main">
+    <h2>Добро пожаловать!</h2>
+    <p>Base URL для ваших приложений:</p>
+    <div class="box" id="base"></div>
+
+    <h2 id="gen">Создать токен</h2>
+    <fieldset><legend>Новый токен</legend>
+      <label>Пароль администратора:</label>
+      <input type="password" id="pw">
+      <label>Название (необязательно):</label>
+      <input type="text" id="label" maxlength="40">
+      <label>Срок жизни, дней (0 = бессрочно):</label>
+      <input type="number" id="days" value="30" min="0">
+      <br><button id="go">Создать токен &raquo;</button>
+    </fieldset>
+    <div id="out"></div>
+
+    <h2 id="use">Как пользоваться</h2>
+    <p>Передавайте токен в заголовке <b>Authorization: Bearer ТОКЕН</b>.</p>
+    <pre id="ex"></pre>
+  </div>
+  <div id="foot">&copy; 2007 Snowy API &bull; Лучше всего просматривается в Internet Explorer 7 при 1024x768</div>
+</div>
+<script>
+var base = location.origin + '/v1';
+document.getElementById('base').textContent = base;
+document.getElementById('ex').textContent =
+ 'curl ' + base + '/chat/completions \\\n  -H "Authorization: Bearer snw_..." \\\n  -H "Content-Type: application/json" \\\n  -d \'{"model":"gpt-4o-mini","messages":[{"role":"user","content":"Привет"}]}\'';
+function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML}
+document.getElementById('go').onclick = function () {
+  var out = document.getElementById('out');
+  out.innerHTML = 'Подождите...';
+  fetch('/api/token', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      password: document.getElementById('pw').value,
+      label: document.getElementById('label').value,
+      days: document.getElementById('days').value
+    })
+  }).then(function (r) { return r.json(); }).then(function (d) {
+    if (d.error) { out.innerHTML = '<div class="box err">Ошибка: ' + esc(d.error) + '</div>'; return; }
+    out.innerHTML = '<b>Токен создан! Сохраните его, повторно он не показывается.</b>' +
+      '<div class="box">' + esc(d.token) + '</div>' +
+      '<small>ID: ' + esc(d.id) + ' &bull; Действует до: ' + (d.expires ? new Date(d.expires).toLocaleString() : 'бессрочно') + '</small>';
+  }).catch(function () { out.innerHTML = '<div class="box err">Ошибка сети</div>'; });
+};
+</script>
+</body>
+</html>
